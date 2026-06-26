@@ -13,15 +13,23 @@ class RedisManager:
     async def connect(self) -> None:
         """Initializes the Redis connection client and validates connectivity."""
         try:
-            self.client = aioredis.Redis(
-                host=settings.REDIS_HOST,
-                port=settings.REDIS_PORT,
-                password=settings.REDIS_PASSWORD or None,
-                db=settings.REDIS_DB,
-                decode_responses=True,
-                socket_timeout=2.0,            # 2s connection timeout
-                socket_connect_timeout=2.0,    # 2s socket connect timeout
-            )
+            if settings.REDIS_URL:
+                self.client = aioredis.from_url(
+                    settings.REDIS_URL,
+                    decode_responses=True,
+                    socket_timeout=2.0,
+                    socket_connect_timeout=2.0,
+                )
+            else:
+                self.client = aioredis.Redis(
+                    host=settings.REDIS_HOST,
+                    port=settings.REDIS_PORT,
+                    password=settings.REDIS_PASSWORD or None,
+                    db=settings.REDIS_DB,
+                    decode_responses=True,
+                    socket_timeout=2.0,            # 2s connection timeout
+                    socket_connect_timeout=2.0,    # 2s socket connect timeout
+                )
             # Test connectivity
             await self.client.ping()
             logger.info("Successfully connected to Redis.")

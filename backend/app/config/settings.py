@@ -44,6 +44,7 @@ class Settings(BaseSettings):
     REDIS_PORT: int = 6379
     REDIS_PASSWORD: str = ""
     REDIS_DB: int = 0
+    REDIS_URL: Optional[str] = None
 
     # Rate Limiting
     RATE_LIMIT_PER_MIN: int = 60
