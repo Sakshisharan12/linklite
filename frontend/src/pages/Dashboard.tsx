@@ -58,6 +58,7 @@ export const Dashboard: React.FC = () => {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
+  const [newLink, setNewLink] = useState<ShortLink | null>(null);
 
   // Fetch user links
   const fetchLinks = async (searchQuery = "") => {
@@ -98,6 +99,7 @@ export const Dashboard: React.FC = () => {
       
       // Update local state by prepending the new link
       setLinks((prev) => [res.data, ...prev]);
+      setNewLink(res.data);
 
       // Reset Form
       setOriginalUrl("");
@@ -107,6 +109,7 @@ export const Dashboard: React.FC = () => {
       setShowAdvanced(false);
     } catch (err: any) {
       setFormError(err.response?.data?.detail || "Failed to create short link.");
+      setNewLink(null);
     } finally {
       setIsCreating(false);
     }
@@ -257,7 +260,10 @@ export const Dashboard: React.FC = () => {
                   type="url"
                   required
                   value={originalUrl}
-                  onChange={(e) => setOriginalUrl(e.target.value)}
+                  onChange={(e) => {
+                    setOriginalUrl(e.target.value);
+                    if (newLink) setNewLink(null);
+                  }}
                   placeholder="Paste your long URL here (e.g. https://google.com/search?q=query)"
                   className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg py-3 pl-10 pr-4 text-slate-800 dark:text-white placeholder-slate-450 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
                 />
@@ -336,6 +342,57 @@ export const Dashboard: React.FC = () => {
               </div>
             )}
           </form>
+
+          {newLink && (
+            <div className="mt-6 p-6 rounded-2xl bg-indigo-50/50 dark:bg-indigo-955/20 border border-indigo-100 dark:border-indigo-900/60 shadow-inner flex flex-col md:flex-row items-center justify-between gap-4">
+              <div className="flex-grow">
+                <span className="text-xs font-semibold text-indigo-500 uppercase tracking-wider block mb-1">
+                  URL Successfully Shortened!
+                </span>
+                <a
+                  href={newLink.short_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-lg md:text-xl font-bold text-indigo-650 dark:text-indigo-400 hover:underline break-all"
+                >
+                  {newLink.short_url}
+                </a>
+                <span className="text-xs text-slate-400 dark:text-slate-500 block mt-1 truncate max-w-md">
+                  Redirects to: {newLink.original_url}
+                </span>
+              </div>
+              <div className="flex items-center space-x-2 w-full md:w-auto justify-end">
+                <button
+                  onClick={() => handleCopy("new-link-copy", newLink.short_url)}
+                  className="bg-indigo-600 hover:bg-indigo-500 text-white font-medium px-4 py-2.5 rounded-xl shadow-md flex items-center space-x-1.5 transition text-sm w-full md:w-auto justify-center"
+                >
+                  {copiedId === "new-link-copy" ? (
+                    <>
+                      <Check className="w-4 h-4" />
+                      <span>Copied!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-4 h-4" />
+                      <span>Copy URL</span>
+                    </>
+                  )}
+                </button>
+                <button
+                  onClick={() => {
+                    const url = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(newLink.short_url)}`;
+                    setQrUrl(url);
+                    setQrShortUrl(newLink.short_url);
+                  }}
+                  className="bg-slate-100 hover:bg-slate-200 dark:bg-slate-850 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-350 font-medium px-4 py-2.5 rounded-xl flex items-center space-x-1.5 transition text-sm w-full md:w-auto justify-center"
+                  title="Generate QR Code"
+                >
+                  <QrCode className="w-4 h-4" />
+                  <span>QR Code</span>
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Links listing and Search panel */}

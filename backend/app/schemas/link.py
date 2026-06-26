@@ -1,8 +1,8 @@
 import re
 import uuid
 from datetime import datetime
-from typing import Optional
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from typing import Optional, Any
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from app.config.settings import settings
 
 
@@ -73,14 +73,22 @@ class LinkResponse(LinkBase):
     is_password_protected: bool = False
     short_url: str = ""
 
+    @model_validator(mode="before")
     @classmethod
-    def model_validate(cls, obj: any, **kwargs) -> "LinkResponse":
-        # Resolve short url dynamically
-        response = super().model_validate(obj, **kwargs)
-        code_to_use = response.custom_alias if response.custom_alias else response.short_code
-        response.short_url = f"{settings.SHORT_LINK_BASE_URL}/{code_to_use}"
-        response.is_password_protected = bool(getattr(obj, "password_hash", None))
-        return response
+    def resolve_dynamic_fields(cls, data: Any) -> Any:
+        if data is None:
+            return data
+        if isinstance(data, dict):
+            code_to_use = data.get("custom_alias") or data.get("short_code")
+            if code_to_use:
+                data["short_url"] = f"{settings.SHORT_LINK_BASE_URL}/{code_to_use}"
+            data["is_password_protected"] = bool(data.get("password_hash") or data.get("is_password_protected"))
+        else:
+            code_to_use = getattr(data, "custom_alias", None) or getattr(data, "short_code", None)
+            if code_to_use:
+                setattr(data, "short_url", f"{settings.SHORT_LINK_BASE_URL}/{code_to_use}")
+            setattr(data, "is_password_protected", bool(getattr(data, "password_hash", None)))
+        return data
 
 
 class LinkUnlock(BaseModel):
