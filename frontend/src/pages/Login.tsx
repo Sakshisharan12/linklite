@@ -1,15 +1,59 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { Link2, Mail, Lock, Loader2 } from "lucide-react";
 
 export const Login: React.FC = () => {
-  const { login } = useAuth();
+  const { login, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Initialize and mount Google Identity Services Sign-in Button
+  useEffect(() => {
+    const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+    if (!googleClientId) {
+      console.warn("Google client ID is missing in environment variables.");
+      return;
+    }
+
+    const handleGoogleCallback = async (response: any) => {
+      setError(null);
+      setIsSubmitting(true);
+      try {
+        await loginWithGoogle(response.credential);
+        navigate("/");
+      } catch (err: any) {
+        setError(err.message || "Google authentication failed.");
+      } finally {
+        setIsSubmitting(false);
+      }
+    };
+
+    try {
+      if ((window as any).google?.accounts?.id) {
+        (window as any).google.accounts.id.initialize({
+          client_id: googleClientId,
+          callback: handleGoogleCallback,
+        });
+
+        (window as any).google.accounts.id.renderButton(
+          document.getElementById("googleSignInDiv"),
+          {
+            theme: "filled_blue",
+            size: "large",
+            width: 380,
+            text: "signin_with",
+            shape: "rectangular",
+          }
+        );
+      }
+    } catch (err) {
+      console.error("Failed to load Google Sign-in button:", err);
+    }
+  }, [loginWithGoogle, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -88,7 +132,7 @@ export const Login: React.FC = () => {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:bg-indigo-650 text-white font-medium rounded-lg py-2.5 px-4 shadow-lg shadow-indigo-600/20 flex items-center justify-center space-x-2 transition"
+            className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:bg-indigo-650 text-white font-medium rounded-lg py-2.5 px-4 shadow-lg shadow-indigo-600/20 flex items-center justify-center space-x-2 transition cursor-pointer"
           >
             {isSubmitting ? (
               <>
@@ -100,6 +144,19 @@ export const Login: React.FC = () => {
             )}
           </button>
         </form>
+
+        {/* Separator */}
+        <div className="relative flex items-center justify-center my-6">
+          <div className="border-t border-slate-800 w-full"></div>
+          <span className="absolute bg-slate-900 bg-gradient-to-b from-slate-900 to-slate-950 px-3 text-xs text-slate-500 uppercase tracking-wider">
+            Or
+          </span>
+        </div>
+
+        {/* Google OAuth Login Button Container */}
+        <div className="w-full flex justify-center">
+          <div id="googleSignInDiv" className="w-full max-w-sm flex justify-center"></div>
+        </div>
 
         <div className="mt-8 text-center text-sm">
           <p className="text-slate-400">

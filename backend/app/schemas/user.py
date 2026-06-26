@@ -24,3 +24,7 @@ class UserResponse(UserBase):
     is_active: bool
     created_at: datetime
     updated_at: datetime
+
+
+class GoogleAuthRequest(BaseModel):
+    id_token: str = Field(..., description="The Google OAuth2 credentials ID token")

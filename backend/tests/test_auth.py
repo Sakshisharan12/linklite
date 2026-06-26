@@ -75,3 +75,16 @@ async def test_read_me_unauthorized(client: AsyncClient):
     """Test that querying profile profile without auth token returns HTTP 401."""
     response = await client.get("/api/v1/auth/me")
     assert response.status_code == status.HTTP_401_UNAUTHORIZED
+
+
+@pytest.mark.asyncio
+async def test_google_login_success(client: AsyncClient):
+    """Test logging in via Google OAuth2 with a mock token."""
+    response = await client.post(
+        "/api/v1/auth/google",
+        json={"id_token": "mock-google-token"}
+    )
+    assert response.status_code == status.HTTP_200_OK
+    data = response.json()
+    assert "access_token" in data
+    assert data["token_type"] == "bearer"

@@ -9,6 +9,12 @@ from app.repositories.base import CRUDBase
 class CRUDAnalytics(CRUDBase[Click, Any, Any]):
     async def get_total_clicks(self, db: AsyncSession, link_id: str) -> int:
         """Fetch total redirect click count for a given link."""
+        import uuid
+        if isinstance(link_id, str):
+            try:
+                link_id = uuid.UUID(link_id)
+            except ValueError:
+                pass
         query = select(func.count()).select_from(self.model).where(self.model.link_id == link_id)
         result = await db.execute(query)
         return result.scalar() or 0
@@ -17,6 +23,12 @@ class CRUDAnalytics(CRUDBase[Click, Any, Any]):
         self, db: AsyncSession, link_id: str, days: int = 30
     ) -> List[Dict[str, Any]]:
         """Fetch click count aggregated daily over a given number of days."""
+        import uuid
+        if isinstance(link_id, str):
+            try:
+                link_id = uuid.UUID(link_id)
+            except ValueError:
+                pass
         # For Postgres, date_trunc or casting to DATE extracts the day part
         # Group clicks by day
         query = (
@@ -41,6 +53,12 @@ class CRUDAnalytics(CRUDBase[Click, Any, Any]):
 
         os, browser, country, device, referrer).
         """
+        import uuid
+        if isinstance(link_id, str):
+            try:
+                link_id = uuid.UUID(link_id)
+            except ValueError:
+                pass
         column = getattr(self.model, dimension_name, None)
         if column is None:
             raise ValueError(f"Invalid dimension: {dimension_name}")

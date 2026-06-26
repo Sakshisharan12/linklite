@@ -34,6 +34,12 @@ class CRUDLink(CRUDBase[Link, LinkCreate, LinkUpdate]):
         self, db: AsyncSession, user_id: str, *, skip: int = 0, limit: int = 100
     ) -> List[Link]:
         """Fetch paginated links created by a specific user."""
+        import uuid
+        if isinstance(user_id, str):
+            try:
+                user_id = uuid.UUID(user_id)
+            except ValueError:
+                pass
         query = (
             select(self.model)
             .where(self.model.user_id == user_id)
@@ -46,6 +52,12 @@ class CRUDLink(CRUDBase[Link, LinkCreate, LinkUpdate]):
 
     async def get_user_links_count(self, db: AsyncSession, user_id: str) -> int:
         """Get total count of links created by a user."""
+        import uuid
+        if isinstance(user_id, str):
+            try:
+                user_id = uuid.UUID(user_id)
+            except ValueError:
+                pass
         query = select(func.count()).select_from(self.model).where(self.model.user_id == user_id)
         result = await db.execute(query)
         return result.scalar() or 0
@@ -60,6 +72,12 @@ class CRUDLink(CRUDBase[Link, LinkCreate, LinkUpdate]):
         limit: int = 100
     ) -> List[Link]:
         """Search links belonging to a user by matching original_url, short_code, or alias."""
+        import uuid
+        if isinstance(user_id, str):
+            try:
+                user_id = uuid.UUID(user_id)
+            except ValueError:
+                pass
         term = f"%{search_query}%"
         query = (
             select(self.model)
@@ -82,6 +100,12 @@ class CRUDLink(CRUDBase[Link, LinkCreate, LinkUpdate]):
 
     async def search_user_links_count(self, db: AsyncSession, user_id: str, *, search_query: str) -> int:
         """Get count of searched links belonging to a user."""
+        import uuid
+        if isinstance(user_id, str):
+            try:
+                user_id = uuid.UUID(user_id)
+            except ValueError:
+                pass
         term = f"%{search_query}%"
         query = (
             select(func.count())

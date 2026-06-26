@@ -14,6 +14,7 @@ interface AuthContextType {
   token: string | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
+  loginWithGoogle: (idToken: string) => Promise<void>;
   register: (email: string, password: string) => Promise<void>;
   logout: () => void;
 }
@@ -82,6 +83,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const loginWithGoogle = async (idToken: string) => {
+    setLoading(true);
+    try {
+      const res = await api.post<{ access_token: string }>("/auth/google", {
+        id_token: idToken,
+      });
+
+      const accessToken = res.data.access_token;
+      localStorage.setItem("token", accessToken);
+      setToken(accessToken);
+
+      // Verify profile immediately
+      const userRes = await api.get<User>("/auth/me", {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      setUser(userRes.data);
+    } catch (err: any) {
+      setLoading(false);
+      throw new Error(err.response?.data?.detail || "Google login failed");
+    }
+  };
+
   const logout = () => {
     localStorage.removeItem("token");
     setToken(null);
@@ -90,7 +113,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, token, loading, login, loginWithGoogle, register, logout }}>
       {children}
     </AuthContext.Provider>
   );

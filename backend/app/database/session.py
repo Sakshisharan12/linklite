@@ -4,13 +4,20 @@ from app.config.settings import settings
 
 # Create async database engine
 # Echo SQL queries in development environment for debugging
+# Echo SQL queries in development environment for debugging
+engine_kwargs = {
+    "echo": settings.ENVIRONMENT == "development",
+    "future": True,
+    "pool_pre_ping": True,
+}
+
+if not settings.async_database_url.startswith("sqlite"):
+    engine_kwargs["pool_size"] = 20
+    engine_kwargs["max_overflow"] = 10
+
 engine = create_async_engine(
     settings.async_database_url,
-    echo=settings.ENVIRONMENT == "development",
-    future=True,
-    pool_size=20,          # Connection pool size
-    max_overflow=10,       # Connections allowed beyond pool_size under peak loads
-    pool_pre_ping=True,    # Verify connection health before delivering from pool
+    **engine_kwargs
 )
 
 # Async session factory

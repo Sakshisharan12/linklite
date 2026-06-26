@@ -21,6 +21,8 @@ dist-ssr/
 # Databases & Cache
 postgres_data/
 redis_data/
+*.db
+backend/linklite.db
 
 # Editors & OS
 .idea/
