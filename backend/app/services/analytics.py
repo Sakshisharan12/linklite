@@ -25,6 +25,13 @@ class AnalyticsService:
             ua_info = parse_user_agent(user_agent)
             country = await get_country_from_ip(client_ip)
 
+            import uuid
+            if isinstance(link_id, str):
+                try:
+                    link_id = uuid.UUID(link_id)
+                except ValueError:
+                    pass
+
             # 2. Open a dedicated database session for the background write
             async with AsyncSessionLocal() as db:
                 click_log = Click(

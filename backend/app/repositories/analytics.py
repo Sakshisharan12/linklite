@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from typing import Any, Dict, List
-from sqlalchemy import and_, func, select
+from sqlalchemy import and_, func, select, Date
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.analytics import Click
 from app.repositories.base import CRUDBase
@@ -33,7 +33,7 @@ class CRUDAnalytics(CRUDBase[Click, Any, Any]):
         # Group clicks by day
         query = (
             select(
-                func.cast(self.model.timestamp, func.Date).label("click_date"),
+                func.cast(self.model.timestamp, Date).label("click_date"),
                 func.count().label("count")
             )
             .where(self.model.link_id == link_id)
