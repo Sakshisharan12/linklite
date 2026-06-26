@@ -21,7 +21,9 @@ import {
   ExternalLink,
   Loader2,
   Calendar,
-  Settings
+  Settings,
+  QrCode,
+  Download
 } from "lucide-react";
 
 interface ShortLink {
@@ -45,6 +47,8 @@ export const Dashboard: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [qrUrl, setQrUrl] = useState<string | null>(null);
+  const [qrShortUrl, setQrShortUrl] = useState<string | null>(null);
 
   // Form State
   const [originalUrl, setOriginalUrl] = useState("");
@@ -121,9 +125,38 @@ export const Dashboard: React.FC = () => {
 
   // Copy to clipboard helper
   const handleCopy = (id: string, text: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 2000);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text)
+        .then(() => {
+          setCopiedId(id);
+          setTimeout(() => setCopiedId(null), 2050);
+        })
+        .catch((err) => {
+          console.error("Clipboard copy failed, using fallback:", err);
+          fallbackCopy(id, text);
+        });
+    } else {
+      fallbackCopy(id, text);
+    }
+  };
+
+  const fallbackCopy = (id: string, text: string) => {
+    const textArea = document.createElement("textarea");
+    textArea.value = text;
+    textArea.style.top = "0";
+    textArea.style.left = "0";
+    textArea.style.position = "fixed";
+    document.body.appendChild(textArea);
+    textArea.focus();
+    textArea.select();
+    try {
+      document.execCommand("copy");
+      setCopiedId(id);
+      setTimeout(() => setCopiedId(null), 2050);
+    } catch (err) {
+      console.error("Fallback copy failed:", err);
+    }
+    document.body.removeChild(textArea);
   };
 
   // Format dates for UI display
@@ -385,6 +418,17 @@ export const Dashboard: React.FC = () => {
                               <Copy className="w-4 h-4" />
                             )}
                           </button>
+                          <button
+                            onClick={() => {
+                              const url = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(link.short_url)}`;
+                              setQrUrl(url);
+                              setQrShortUrl(link.short_url);
+                            }}
+                            className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-650 dark:hover:text-slate-300 transition"
+                            title="Generate QR Code"
+                          >
+                            <QrCode className="w-4 h-4" />
+                          </button>
                         </div>
                       </td>
                       <td className="py-4 px-6">
@@ -439,6 +483,38 @@ export const Dashboard: React.FC = () => {
           )}
         </div>
       </main>
+
+      {/* QR Code Drawer Modal */}
+      {qrUrl && (
+        <div className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 w-full max-w-sm rounded-2xl p-6 shadow-2xl relative text-center">
+            <h3 className="font-bold text-lg mb-4 text-slate-800 dark:text-white">QR Redirection Code</h3>
+            <div className="bg-white p-3 inline-block rounded-xl border border-slate-100 mb-4">
+              <img src={qrUrl} alt="Link QR code" className="w-48 h-48" />
+            </div>
+            <p className="text-xs text-slate-450 mb-6 font-mono break-all">{qrShortUrl}</p>
+            
+            <div className="flex space-x-2">
+              <a
+                href={qrUrl}
+                download="qr-code.png"
+                target="_blank"
+                rel="noreferrer"
+                className="flex-grow bg-indigo-650 hover:bg-indigo-600 text-white text-sm font-semibold py-2.5 rounded-lg flex items-center justify-center space-x-1.5 transition"
+              >
+                <Download className="w-4 h-4" />
+                <span>Download Code</span>
+              </a>
+              <button
+                onClick={() => setQrUrl(null)}
+                className="px-4 py-2.5 border border-slate-200 dark:border-slate-800 text-slate-650 dark:text-slate-350 text-sm font-semibold rounded-lg hover:bg-slate-50 dark:hover:bg-slate-850 transition"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

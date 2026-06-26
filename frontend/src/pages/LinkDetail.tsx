@@ -99,9 +99,39 @@ export const LinkDetail: React.FC = () => {
   // Copy to clipboard helper
   const handleCopy = () => {
     if (!link) return;
-    navigator.clipboard.writeText(link.short_url);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    const text = link.short_url;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text)
+        .then(() => {
+          setCopied(true);
+          setTimeout(() => setCopied(false), 2050);
+        })
+        .catch((err) => {
+          console.error("Clipboard copy failed, using fallback:", err);
+          fallbackCopy(text);
+        });
+    } else {
+      fallbackCopy(text);
+    }
+  };
+
+  const fallbackCopy = (text: string) => {
+    const textArea = document.createElement("textarea");
+    textArea.value = text;
+    textArea.style.top = "0";
+    textArea.style.left = "0";
+    textArea.style.position = "fixed";
+    document.body.appendChild(textArea);
+    textArea.focus();
+    textArea.select();
+    try {
+      document.execCommand("copy");
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2050);
+    } catch (err) {
+      console.error("Fallback copy failed:", err);
+    }
+    document.body.removeChild(textArea);
   };
 
   // Format date utility
